@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 *.zip
-site-black-gsi/
+gsiprovedor-new/
 assets-originais/
 
 # Editor directories and files
