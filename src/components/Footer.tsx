@@ -73,7 +73,7 @@ export default function Footer() {
           <div className="flex flex-col gap-4 md:hidden">
             <div className="grid grid-cols-2 gap-2.5">
               <a
-                href="https://vps01.vigo.com.br/gsi/"
+                href="https://central.vigo.com.br/gsi/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center rounded-md border border-white/15 bg-navy py-2.5 px-3 text-xs font-bold text-white transition-colors hover:border-brand hover:text-brand"
@@ -142,7 +142,7 @@ export default function Footer() {
 
             <div className="flex items-center gap-6 text-xs font-bold">
               <a
-                href="https://vps01.vigo.com.br/gsi/"
+                href="https://central.vigo.com.br/gsi/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-white hover:text-brand transition-colors"

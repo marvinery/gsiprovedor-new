@@ -110,7 +110,7 @@ export default function Navbar() {
           </a>
 
           <a
-            href="https://vps01.vigo.com.br/gsi/"
+            href="https://central.vigo.com.br/gsi/"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2 rounded-md border border-white/25 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-navy active:translate-y-0"
@@ -122,7 +122,7 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2 xl:hidden">
           <a
-            href="https://vps01.vigo.com.br/gsi/"
+            href="https://central.vigo.com.br/gsi/"
             target="_blank"
             rel="noopener noreferrer"
             className="lg:hidden flex items-center gap-1.5 rounded-md border border-white/25 px-2.5 sm:px-3 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-white whitespace-nowrap transition-all duration-200 hover:bg-white hover:text-navy active:scale-95"
@@ -190,7 +190,7 @@ export default function Navbar() {
             </div>
 
             <a
-              href="https://vps01.vigo.com.br/gsi/"
+              href="https://central.vigo.com.br/gsi/"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 rounded-md border border-white/25 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
