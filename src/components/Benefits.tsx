@@ -67,9 +67,12 @@ export default function Benefits() {
           <Reveal direction="left" delay={0.1} className="lg:col-span-5">
             <div className="group overflow-hidden rounded-lg border border-white/15 bg-navy-dark shadow-2xl">
               <img
-                src="/img/beneficios.jpg"
+                src="/img/beneficios.webp"
                 alt="Equipe da GSI Provedor de Internet"
+                width={880}
+                height={880}
                 loading="lazy"
+                decoding="async"
                 className="aspect-square h-auto lg:aspect-auto lg:h-[440px] w-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
               />
             </div>

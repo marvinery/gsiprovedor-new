@@ -16,9 +16,11 @@
   <meta property="og:image" content="./hero-300.jpg" />
   <meta property="og:type" content="website" />
 
-  <link rel="icon" type="image/png" href="./favicon.png?v=2" />
-  <link rel="icon" href="./favicon.ico?v=2" />
-  <link rel="apple-touch-icon" href="./favicon.png?v=2" />
+  <link rel="icon" type="image/png" href="./favicon.png?v=3" />
+  <link rel="icon" href="./favicon.ico?v=3" />
+  <link rel="apple-touch-icon" href="./favicon.png?v=3" />
+  <link rel="preload" as="image" href="./hero-100-mobile.webp" type="image/webp" media="(max-width: 767px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="./hero-100.webp" type="image/webp" media="(min-width: 768px)" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap"
@@ -68,7 +70,7 @@
 
 <body>
   <div id="root">
-    <div id="boot"><img src="./logo.png" alt="GSI" /><i></i></div>
+    <div id="boot"><img src="./logo.png" alt="GSI" width="480" height="145" /><i></i></div>
   </div>
   <noscript>Ative o JavaScript para visualizar o site da GSI.</noscript>
   <script type="module" src="/src/main.tsx"></script>

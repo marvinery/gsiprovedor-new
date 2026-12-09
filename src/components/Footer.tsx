@@ -98,6 +98,10 @@ export default function Footer() {
                 <img
                   src="/logo-anatel.png"
                   alt="Anatel - Agência Nacional de Telecomunicações"
+                  width={288}
+                  height={98}
+                  loading="lazy"
+                  decoding="async"
                   className="h-6 w-auto object-contain opacity-95"
                 />
               </div>
@@ -162,6 +166,10 @@ export default function Footer() {
               <img
                 src="/logo-anatel.png"
                 alt="Anatel - Agência Nacional de Telecomunicações"
+                width={288}
+                height={98}
+                loading="lazy"
+                decoding="async"
                 className="h-8 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
               />
             </div>

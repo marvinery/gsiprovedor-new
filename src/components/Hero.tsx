@@ -1,163 +1,306 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
+import { motion, useMotionValue, animate, type AnimationPlaybackControls } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { smoothScrollToElement } from '../utils/scroll'
 
 const slides = [
   {
     id: 1,
-    image: '/hero-100.jpg',
-    mobileImage: '/hero-100-mobile.jpg',
+    image: '/hero-100.webp',
+    mobileImage: '/hero-100-mobile.webp',
     alt: 'Internet Fibra GSI 100 Mega por R$ 52,50 ao mês',
     link: '#planos',
     planName: '100 Megas',
   },
   {
     id: 2,
-    image: '/hero-300.jpg',
-    mobileImage: '/hero-300-mobile.jpg',
+    image: '/hero-300.webp',
+    mobileImage: '/hero-300-mobile.webp',
     alt: 'Internet Fibra GSI 300 Mega por R$ 72,50 ao mês',
     link: '#planos',
     planName: '300 Megas',
   },
   {
     id: 3,
-    image: '/hero-500.jpg',
-    mobileImage: '/hero-500-mobile.jpg',
+    image: '/hero-500.webp',
+    mobileImage: '/hero-500-mobile.webp',
     alt: 'Internet Fibra GSI 500 Mega por R$ 102,50 ao mês — pague R$72,50 nos 2 primeiros meses',
     link: '#planos',
     planName: '500 Megas',
   },
 ]
 
-const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? '100%' : '-100%',
-  }),
-  center: {
-    x: 0,
-  },
-  exit: (direction: number) => ({
-    x: direction < 0 ? '100%' : '-100%',
-  }),
-}
-
 interface HeroProps {
   onSelectPlan?: (planName: string) => void
 }
 
+const wrapIndex = (idx: number) => ((idx % slides.length) + slides.length) % slides.length
+
 export default function Hero({ onSelectPlan }: HeroProps) {
-  const [[page, direction], setPage] = useState([0, 0])
+  const [slideIndex, setSlideIndex] = useState(0)
+  const [pendingTarget, setPendingTarget] = useState<{ dir: 1 | -1; index: number } | null>(null)
   const [isHovered, setIsHovered] = useState(false)
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
-  const didSwipe = useRef(false)
+  const [isDragging, setIsDragging] = useState(false)
 
-  const slideIndex = ((page % slides.length) + slides.length) % slides.length
+  const containerRef = useRef<HTMLDivElement>(null)
+  const x = useMotionValue(0)
+  const animControls = useRef<AnimationPlaybackControls | null>(null)
+  const isTransitioning = useRef(false)
+
+  const dragState = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    lastX: number
+    lastTime: number
+    velocityX: number
+    lockedAxis: 'x' | 'y' | null
+  } | null>(null)
+  const didDrag = useRef(false)
+
   const current = slides[slideIndex]
+  const prevIndex = pendingTarget?.dir === -1 ? pendingTarget.index : wrapIndex(slideIndex - 1)
+  const nextIndex = pendingTarget?.dir === 1 ? pendingTarget.index : wrapIndex(slideIndex + 1)
 
-  // Pré-carrega os outros banners pra troca manual não piscar
+  // Reseta o deslocamento sincronizado antes do repaint ao trocar de slide (evita flicker)
+  useLayoutEffect(() => {
+    x.set(0)
+    isTransitioning.current = false
+  }, [slideIndex, x])
+
   useEffect(() => {
-    const isMobile = window.innerWidth < 768
-    slides.forEach((s) => {
-      const img = new Image()
-      img.src = isMobile ? s.mobileImage : s.image
-    })
+    return () => {
+      animControls.current?.stop()
+    }
   }, [])
 
-  const paginate = useCallback((newDirection: number) => {
-    setPage(([prevPage]) => [prevPage + newDirection, newDirection])
-  }, [])
+  const transitionTo = useCallback(
+    (dir: 1 | -1, targetIndex?: number) => {
+      const width = containerRef.current?.offsetWidth || 0
+      const resolvedTarget = targetIndex !== undefined ? wrapIndex(targetIndex) : wrapIndex(slideIndex + dir)
 
-  // Troca de banner automática a cada 6s
+      if (resolvedTarget === slideIndex || width === 0) {
+        animControls.current?.stop()
+        animControls.current = animate(x, 0, {
+          type: 'tween',
+          ease: [0.32, 0.72, 0, 1],
+          duration: 0.25,
+        })
+        return
+      }
+
+      isTransitioning.current = true
+      setPendingTarget({ dir, index: resolvedTarget })
+
+      const targetX = dir === 1 ? -width : width
+      const remainingRatio = Math.min(1, Math.max(0.25, Math.abs(targetX - x.get()) / width))
+
+      animControls.current?.stop()
+      animControls.current = animate(x, targetX, {
+        type: 'tween',
+        ease: [0.32, 0.72, 0, 1],
+        duration: 0.42 * remainingRatio,
+        onComplete: () => {
+          setPendingTarget(null)
+          setSlideIndex(resolvedTarget)
+        },
+      })
+    },
+    [slideIndex, x]
+  )
+
+  // Troca de banner automática a cada 6s (pausa ao passar o mouse ou arrastar)
   useEffect(() => {
-    if (isHovered) return
-    const timer = setInterval(() => {
-      paginate(1)
+    if (isHovered || isDragging) return
+    const timer = window.setInterval(() => {
+      if (!isTransitioning.current) {
+        transitionTo(1)
+      }
     }, 6000)
-    return () => clearInterval(timer)
-  }, [isHovered, paginate, page])
+    return () => window.clearInterval(timer)
+  }, [isHovered, isDragging, transitionTo])
 
-  // Swipe horizontal leve sem travar a rolagem vertical no celular
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0]
-    touchStart.current = { x: t.clientX, y: t.clientY }
-    didSwipe.current = false
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Ignora clique direito/meio e aguarda caso esteja finalizando transição
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (isTransitioning.current) return
+
+    animControls.current?.stop()
+    didDrag.current = false
+
+    dragState.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
+      lockedAxis: null,
+    }
   }
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current) return
-    const t = e.changedTouches[0]
-    const dx = t.clientX - touchStart.current.x
-    const dy = t.clientY - touchStart.current.y
-    touchStart.current = null
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragState.current
+    if (!state || state.pointerId !== e.pointerId) return
 
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-      didSwipe.current = true
-      paginate(dx < 0 ? 1 : -1)
+    const dx = e.clientX - state.startX
+    const dy = e.clientY - state.startY
+
+    if (state.lockedAxis === null) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+      if (Math.abs(dx) > Math.abs(dy)) {
+        state.lockedAxis = 'x'
+        didDrag.current = true
+        setIsDragging(true)
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId)
+        } catch {
+          // Ignora se o navegador já liberou o ponteiro
+        }
+      } else {
+        state.lockedAxis = 'y'
+        return
+      }
+    }
+
+    if (state.lockedAxis !== 'x') return
+
+    const now = performance.now()
+    const dt = now - state.lastTime
+    if (dt > 0) {
+      state.velocityX = (e.clientX - state.lastX) / dt
+      state.lastX = e.clientX
+      state.lastTime = now
+    }
+
+    const width = containerRef.current?.offsetWidth || 1
+    const clampedDx = Math.max(-width, Math.min(width, dx))
+    x.set(clampedDx)
+  }
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled = false) => {
+    const state = dragState.current
+    if (!state || state.pointerId !== e.pointerId) return
+
+    const wasHorizontal = state.lockedAxis === 'x'
+    const dx = e.clientX - state.startX
+    const velocityX = state.velocityX
+
+    dragState.current = null
+    if (wasHorizontal) {
+      setIsDragging(false)
+      try {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId)
+        }
+      } catch {
+        // Ignora
+      }
+    } else {
+      return
+    }
+
+    const width = containerRef.current?.offsetWidth || 1
+    const distanceThreshold = Math.min(60, width * 0.14)
+    const velocityThreshold = 0.35
+    const passedDistance = Math.abs(dx) > distanceThreshold
+    const passedVelocity = Math.abs(velocityX) > velocityThreshold && Math.abs(dx) > 12 && Math.sign(dx) === Math.sign(velocityX)
+
+    if (!cancelled && (passedDistance || passedVelocity)) {
+      const dir: 1 | -1 = dx < 0 ? 1 : -1
+      transitionTo(dir)
+    } else {
+      animControls.current?.stop()
+      animControls.current = animate(x, 0, {
+        type: 'tween',
+        ease: [0.32, 0.72, 0, 1],
+        duration: 0.28,
+      })
     }
   }
 
   const handleSlideClick = (e: React.MouseEvent) => {
     e.preventDefault()
-    if (didSwipe.current) {
-      didSwipe.current = false
+    if (didDrag.current) {
+      didDrag.current = false
       return
     }
     onSelectPlan?.(current.planName)
     smoothScrollToElement(current.link, { offset: 85, duration: 700 })
   }
 
+  const slots = [
+    { slide: slides[prevIndex], offset: '-100%', role: 'prev' as const },
+    { slide: current, offset: '0%', role: 'current' as const },
+    { slide: slides[nextIndex], offset: '100%', role: 'next' as const },
+  ]
+
   return (
     <section className="relative w-full bg-navy select-none">
       <div
-        className="relative w-full aspect-square md:aspect-[3/1] overflow-hidden group"
+        ref={containerRef}
+        className={`relative w-full aspect-square md:aspect-[3/1] overflow-hidden group ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
         style={{ touchAction: 'pan-y' }}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => finishDrag(e, false)}
+        onPointerCancel={(e) => finishDrag(e, true)}
+        onDragStart={(e) => e.preventDefault()}
       >
-        <AnimatePresence initial={false} custom={direction}>
-          <motion.div
-            key={page}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{
-              x: { type: 'tween', ease: [0.32, 0.72, 0, 1], duration: 0.45 },
-            }}
-            className="absolute inset-0 h-full w-full"
-          >
-            <a
-              href={current.link}
-              onClick={handleSlideClick}
-              className="block h-full w-full cursor-pointer"
-              draggable={false}
-            >
-              <picture className="block h-full w-full select-none pointer-events-none">
-                <source media="(max-width: 767px)" srcSet={current.mobileImage} />
-                <img
-                  src={current.image}
-                  alt={current.alt}
+        <motion.div style={{ x }} className="relative h-full w-full will-change-transform">
+          {slots.map(({ slide, offset, role }) => {
+            const isPrimary = role === 'current'
+            const isLcp = isPrimary && slide.id === 1
+            return (
+              <div
+                key={role}
+                style={{ left: offset }}
+                className="absolute top-0 h-full w-full"
+              >
+                <a
+                  href={slide.link}
+                  onClick={isPrimary ? handleSlideClick : (e) => e.preventDefault()}
+                  className={`block h-full w-full ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
                   draggable={false}
-                  className="block h-full w-full object-cover select-none pointer-events-none"
-                  loading="eager"
-                />
-              </picture>
-            </a>
-          </motion.div>
-        </AnimatePresence>
+                  tabIndex={isPrimary ? 0 : -1}
+                  aria-hidden={!isPrimary}
+                >
+                  <picture className="block h-full w-full select-none pointer-events-none">
+                    <source media="(max-width: 767px)" srcSet={slide.mobileImage} type="image/webp" />
+                    <img
+                      src={slide.image}
+                      alt={slide.alt}
+                      width={1920}
+                      height={640}
+                      draggable={false}
+                      className="block h-full w-full object-cover select-none pointer-events-none"
+                      loading="eager"
+                      decoding={isLcp ? 'sync' : 'async'}
+                      fetchPriority={isLcp ? 'high' : 'low'}
+                    />
+                  </picture>
+                </a>
+              </div>
+            )
+          })}
+        </motion.div>
 
-        <div className="absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full bg-navy-dark/70 px-3 py-1.5 backdrop-blur-sm">
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute bottom-2.5 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full bg-navy-dark/70 px-3 py-1.5 backdrop-blur-sm"
+        >
           {slides.map((s, idx) => (
             <button
               key={s.id}
               onClick={(e) => {
                 e.stopPropagation()
-                const dir = idx > slideIndex ? 1 : -1
-                setPage(([prev]) => [prev + (idx - slideIndex), dir])
+                if (idx === slideIndex || isTransitioning.current) return
+                const dir: 1 | -1 = idx > slideIndex ? 1 : -1
+                transitionTo(dir, idx)
               }}
               aria-label={`Ir para banner ${idx + 1}`}
               className={`rounded-full transition-all duration-300 ${
@@ -168,9 +311,10 @@ export default function Hero({ onSelectPlan }: HeroProps) {
         </div>
 
         <button
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation()
-            paginate(-1)
+            if (!isTransitioning.current) transitionTo(-1)
           }}
           aria-label="Banner anterior"
           className="absolute left-3 top-1/2 -translate-y-1/2 z-20 hidden sm:flex h-11 w-11 items-center justify-center rounded-md bg-navy-dark/70 text-white opacity-0 transition-all group-hover:opacity-100 hover:bg-brand"
@@ -179,9 +323,10 @@ export default function Hero({ onSelectPlan }: HeroProps) {
         </button>
 
         <button
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation()
-            paginate(1)
+            if (!isTransitioning.current) transitionTo(1)
           }}
           aria-label="Próximo banner"
           className="absolute right-3 top-1/2 -translate-y-1/2 z-20 hidden sm:flex h-11 w-11 items-center justify-center rounded-md bg-navy-dark/70 text-white opacity-0 transition-all group-hover:opacity-100 hover:bg-brand"

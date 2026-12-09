@@ -58,9 +58,12 @@ export default function Form({ selectedPlan }: FormProps) {
         <Reveal direction="right" className="lg:col-span-5">
           <div className="group relative overflow-hidden rounded-lg bg-navy shadow-xl shadow-navy/15">
             <img
-              src="/img/atendimento.jpg"
+              src="/img/atendimento.webp"
               alt="Equipe de atendimento da GSI pronta para tirar dúvidas"
+              width={800}
+              height={1000}
               loading="lazy"
+              decoding="async"
               className="h-[410px] sm:h-[460px] lg:h-[520px] w-full object-cover object-[50%_28%] lg:object-[50%_34%] transition-transform duration-700 group-hover:scale-[1.03]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/75 via-35% to-transparent" />

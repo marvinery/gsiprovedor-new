@@ -56,9 +56,12 @@ export default function About() {
             <div className="group overflow-hidden rounded-lg border border-line bg-bg shadow-lg shadow-navy/10 transition-shadow duration-300 hover:shadow-xl hover:shadow-navy/15">
               <div className="overflow-hidden">
                 <img
-                  src="/img/sobre.jpg"
+                  src="/img/sobre.webp"
                   alt="Equipe da GSI trabalhando no atendimento e infraestrutura"
+                  width={1000}
+                  height={625}
                   loading="lazy"
+                  decoding="async"
                   className="h-56 sm:h-80 w-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
               </div>

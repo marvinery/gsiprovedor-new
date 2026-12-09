@@ -4,7 +4,7 @@ import Reveal from './Reveal'
 
 const offers = [
   {
-    img: '/img/oferta-novo.jpg',
+    img: '/img/oferta-novo.webp',
     alt: 'Família conectada em casa com internet fibra óptica',
     badge: 'Novos assinantes',
     title: 'Novos clientes',
@@ -17,7 +17,7 @@ const offers = [
     ],
   },
   {
-    img: '/img/oferta-cliente.jpg',
+    img: '/img/oferta-cliente.webp',
     alt: 'Amigos e clientes satisfeitos com a conexão da GSI',
     badge: 'Já é cliente',
     title: 'Clientes da casa',
@@ -30,7 +30,7 @@ const offers = [
     ],
   },
   {
-    img: '/img/oferta-retorno.jpg',
+    img: '/img/oferta-retorno.webp',
     alt: 'Atendimento próximo e parceria para retorno de ex-clientes',
     badge: 'Volte para a GSI',
     title: 'Ex-clientes e retorno',
@@ -66,7 +66,10 @@ export default function Offers() {
                   <img
                     src={img}
                     alt={alt}
+                    width={720}
+                    height={468}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-navy/15 to-transparent" />

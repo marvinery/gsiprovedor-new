@@ -19,7 +19,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { fai
     if (!this.state.failed) return this.props.children
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-navy px-6 text-center text-white">
-        <img src="./logo.png" alt="GSI" className="h-12 w-auto" />
+        <img src="./logo.png" alt="GSI" width={480} height={145} decoding="async" className="h-12 w-auto" />
         <p className="text-lg font-bold">Não foi possível carregar a página.</p>
         <button
           onClick={() => window.location.reload()}

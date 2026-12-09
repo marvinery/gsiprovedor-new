@@ -53,7 +53,15 @@ export default function Navbar() {
           }}
           className="flex items-center shrink-0"
         >
-          <img src="/logo.png" alt="GSI Provedor de Internet" className="h-9 sm:h-11 w-auto object-contain" />
+          <img
+            src="/logo.png"
+            alt="GSI Provedor de Internet"
+            width={480}
+            height={145}
+            decoding="async"
+            fetchPriority="high"
+            className="h-9 sm:h-11 w-auto object-contain"
+          />
         </a>
 
         <nav className="hidden xl:flex items-center gap-7 text-sm font-semibold text-white/80">
@@ -114,13 +122,13 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2 xl:hidden">
           <a
-            href="https://wa.me/5575998555984?text=Ol%C3%A1%2C%20gostaria%20de%20assinar%20um%20plano%20da%20GSI!"
+            href="https://vps01.vigo.com.br/gsi/"
             target="_blank"
             rel="noopener noreferrer"
-            className="lg:hidden flex items-center gap-1.5 rounded-md bg-brand px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white active:scale-95 transition-transform"
+            className="lg:hidden flex items-center gap-1.5 rounded-md border border-white/25 px-2.5 sm:px-3 py-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-white whitespace-nowrap transition-all duration-200 hover:bg-white hover:text-navy active:scale-95"
           >
-            <MessageCircle size={14} />
-            <span>Assinar</span>
+            <span>Central do cliente</span>
+            <User size={14} className="shrink-0" />
           </a>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
